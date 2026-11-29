@@ -1,19 +1,30 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"log"
 	"os"
+	"path/filepath"
 	"strconv"
+	"strings"
+	"unicode"
 )
 
 type Action uint8
+
+const maxPathLen = 4096
 
 const (
 	ActionExec Action = 1 << iota
 	ActionWrite
 	ActionRead
+	actionMax = ActionExec | ActionWrite | ActionRead
+)
+
+var (
+	ErrInvalidPath = errors.New("invalid path")
 )
 
 // this func is responsible for:
@@ -24,35 +35,39 @@ const (
 		Arguments:
 
 	  - path: string
-	  - action (what to do with the file?): single octal number:
-	    1 - e, 2 - w, 3 - ew, 4 - r, 5 - er, 6 - wr, 7 - ewr
+	  - action (what to do with the file?): single octal number
 */
 func main() {
 	if len(os.Args) < 3 {
 		log.Fatalf("usage: %s <path> <action>", os.Args[0])
 	}
 
-	// first argument
-	path := os.Args[1]
-	if path == "" {
-		log.Fatalf("filepath was not specified")
+	path, err := parsePath(os.Args[1])
+	if err != nil {
+		log.Fatal(err)
+	}
+	action, err := parseAction(os.Args[2])
+	if err != nil {
+		log.Fatal(err)
 	}
 
-	// second argument
-	action, err := parseAction(os.Args[2])
-
-	// other arguments
 	var s, sep string
 	for i := 3; i < len(os.Args); i++ {
 		s += sep + os.Args[i]
 		sep = " "
 	}
 
-	var content string
-	if err = write(path, content); err != nil {
-	}
-
 	println(s)
+
+	var content string
+	switch action {
+	case ActionWrite:
+		if err = write(path, content); err != nil {
+			log.Fatalf("write: %v", err)
+		}
+	default:
+		return
+	}
 }
 
 func write(path, content string) error {
@@ -77,6 +92,40 @@ func write(path, content string) error {
 	return nil
 }
 
+func parsePath(raw string) (string, error) {
+	if strings.TrimSpace(raw) == "" {
+		return "", fmt.Errorf("%w: path is empty", ErrInvalidPath)
+	}
+
+	if len(raw) > maxPathLen {
+		return "", fmt.Errorf("%w: path is %d bytes, max is %d", ErrInvalidPath, len(raw), maxPathLen)
+	}
+
+	for _, r := range raw {
+		if unicode.IsControl(r) {
+			return "", fmt.Errorf("%w: path containts control character %U", ErrInvalidPath, r)
+		}
+	}
+
+	if os.IsPathSeparator(raw[len(raw)-1]) {
+		return "", fmt.Errorf("%w: %q ends with a separator, expected a file name", ErrInvalidPath, raw)
+	}
+
+	abs, err := filepath.Abs(raw)
+	if err != nil {
+		return "", fmt.Errorf("resolve absolute path of %q: %w", raw, err)
+	}
+	if len(abs) > maxPathLen {
+		return "", fmt.Errorf("%w: absolute path is %d bytes, max is %d", ErrInvalidPath, len(abs), maxPathLen)
+	}
+
+	if info, err := os.Stat(abs); err == nil && info.IsDir() {
+		return "", fmt.Errorf("%w: %q is a directory, expected a file", ErrInvalidPath, abs)
+	}
+
+	return abs, nil
+}
+
 func parseAction(s string) (Action, error) {
 	n, err := strconv.ParseUint(s, 8, 8)
 	if err != nil {
@@ -85,12 +134,8 @@ func parseAction(s string) (Action, error) {
 
 	a := Action(n)
 
-	if a == 0 || a > 7 {
-		return 0, fmt.Errorf("action %d out of range: must be 1..%d", a, 7)
-	}
-
-	if a != ActionWrite {
-		return 0, fmt.Errorf("wrong action")
+	if a == 0 || a > actionMax {
+		return 0, fmt.Errorf("action %d out of range: must be 1..%d", a, actionMax)
 	}
 
 	return a, nil

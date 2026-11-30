@@ -3,10 +3,8 @@ package main
 import (
 	"errors"
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"unicode"
 )
@@ -15,37 +13,27 @@ type Action uint8
 
 const maxPathLen = 4096
 
-const (
-	ActionExec Action = 1 << iota
-	ActionWrite
-	ActionRead
-	actionMax = ActionExec | ActionWrite | ActionRead
-)
-
 var (
 	ErrInvalidPath          = errors.New("invalid path")
 	ErrInvalidArgumentCount = errors.New("invalid argument count")
+	ErrUnknownCommand       = errors.New("unknown command")
 )
 
 const man = `NAME
 	rdbms – relational database management system
 
 SYNOPSIS
-	rdbms <filepath> <action>
+	rdbms create <filepath>
 
-DESCRIPTION
-	Actions are represented by a number in range (1..7).
-	1 – Execute
-	2 – Write
-	4 – Read
-	
-	Actions can be combined. For example, 3 means
-	Execute and Write.
+COMMANDS
+	create <filepath>
+		Create a new database file.
+		If specified without ".db" suffix, gains it
 
 OPTIONS
 	-h, --help	Display this help message.
 `
-const brief = `rdbms <filepath> <action>`
+const brief = `rdbms --help`
 
 // main is responsible for:
 // 1. creation of file if arg did send invalid filename and pass to write()
@@ -53,12 +41,43 @@ const brief = `rdbms <filepath> <action>`
 func main() {
 	args := os.Args[1:]
 
-	needHelp := len(args) == 1 && (args[0] == "-h" || args[0] == "--help")
-	if needHelp {
+	if len(args) == 0 {
+		usageError(ErrInvalidArgumentCount)
+	}
+
+	switch args[0] {
+	case "-h", "--help":
+		if len(args) != 1 {
+			usageError(ErrInvalidArgumentCount)
+		}
 		fmt.Print(man)
 		return
+	case "create":
+		handleCreate(args[1:])
+	default:
+		usageError(fmt.Errorf("%w: %q", ErrUnknownCommand, args[0]))
 	}
-	if len(args) != 2 {
+}
+
+func createDB(path string) error {
+	if !strings.HasSuffix(path, ".db") {
+		path += ".db"
+	}
+
+	file, err := os.OpenFile(
+		path,
+		os.O_CREATE|os.O_EXCL,
+		0644,
+	)
+	if err != nil {
+		return fmt.Errorf("create database: %w", err)
+	}
+
+	return file.Close()
+}
+
+func handleCreate(args []string) {
+	if len(args) != 1 {
 		usageError(ErrInvalidArgumentCount)
 	}
 
@@ -66,43 +85,13 @@ func main() {
 	if err != nil {
 		usageError(err)
 	}
-	action, err := parseAction(args[1])
-	if err != nil {
-		usageError(err)
+
+	if err := createDB(path); err != nil {
+		fmt.Fprintf(os.Stderr, "failed to create db: %v\n", err)
+		os.Exit(1)
 	}
 
-	var content string
-	switch action {
-	case ActionWrite:
-		if err = write(path, content); err != nil {
-			fmt.Fprintf(os.Stderr, "write: %v", err)
-			os.Exit(1)
-		}
-	default:
-		return
-	}
-}
-
-func write(path, content string) error {
-	file, err := os.OpenFile(
-		path,
-		os.O_WRONLY|os.O_CREATE|os.O_APPEND,
-		0644)
-	if err != nil {
-		return fmt.Errorf("open file: %w", err)
-	}
-	defer file.Close()
-
-	n, err := file.WriteString(content)
-	if err != nil {
-		return fmt.Errorf("write to file: %w", err)
-	}
-
-	if n != len(content) {
-		return io.ErrShortWrite
-	}
-
-	return nil
+	return
 }
 
 func parsePath(raw string) (string, error) {
@@ -139,23 +128,30 @@ func parsePath(raw string) (string, error) {
 	return abs, nil
 }
 
-func parseAction(s string) (Action, error) {
-	n, err := strconv.ParseUint(s, 10, 8)
-	if err != nil {
-		return 0, fmt.Errorf("invalid action: %q: %w", s, err)
-	}
-
-	a := Action(n)
-
-	if a == 0 || a > actionMax {
-		return 0, fmt.Errorf("action %d out of range: must be 1..%d", a, actionMax)
-	}
-
-	return a, nil
-}
-
 func usageError(err error) {
 	fmt.Fprintln(os.Stderr, err)
 	fmt.Fprintln(os.Stderr, brief)
 	os.Exit(2)
 }
+
+//func write(path, content string) error {
+//	file, err := os.OpenFile(
+//		path,
+//		os.O_WRONLY|os.O_CREATE|os.O_APPEND,
+//		0644)
+//	if err != nil {
+//		return fmt.Errorf("open file: %w", err)
+//	}
+//	defer file.Close()
+//
+//	n, err := file.WriteString(content)
+//	if err != nil {
+//		return fmt.Errorf("write to file: %w", err)
+//	}
+//
+//	if n != len(content) {
+//		return io.ErrShortWrite
+//	}
+//
+//	return nil
+//}

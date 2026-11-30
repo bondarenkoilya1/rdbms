@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"log"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -24,46 +23,60 @@ const (
 )
 
 var (
-	ErrInvalidPath = errors.New("invalid path")
+	ErrInvalidPath          = errors.New("invalid path")
+	ErrInvalidArgumentCount = errors.New("invalid argument count")
 )
 
-// this func is responsible for:
+const man = `NAME
+	rdbms – relational database management system
+
+SYNOPSIS
+	rdbms <filepath> <action>
+
+DESCRIPTION
+	Actions are represented by a number in range (1..7).
+	1 – Execute
+	2 – Write
+	4 – Read
+	
+	Actions can be combined. For example, 3 means
+	Execute and Write.
+
+OPTIONS
+	-h, --help	Display this help message.
+`
+const brief = `rdbms <filepath> <action>`
+
+// main is responsible for:
 // 1. creation of file if arg did send invalid filename and pass to write()
 // 2. formatting content string and splitting by pseudo-strings
-
-/*
-		Arguments:
-
-	  - path: string
-	  - action (what to do with the file?): single octal number
-*/
 func main() {
-	if len(os.Args) < 3 {
-		log.Fatalf("usage: %s <path> <action>", os.Args[0])
+	args := os.Args[1:]
+
+	needHelp := len(args) == 1 && (args[0] == "-h" || args[0] == "--help")
+	if needHelp {
+		fmt.Print(man)
+		return
+	}
+	if len(args) != 2 {
+		usageError(ErrInvalidArgumentCount)
 	}
 
-	path, err := parsePath(os.Args[1])
+	path, err := parsePath(args[0])
 	if err != nil {
-		log.Fatal(err)
+		usageError(err)
 	}
-	action, err := parseAction(os.Args[2])
+	action, err := parseAction(args[1])
 	if err != nil {
-		log.Fatal(err)
+		usageError(err)
 	}
-
-	var s, sep string
-	for i := 3; i < len(os.Args); i++ {
-		s += sep + os.Args[i]
-		sep = " "
-	}
-
-	println(s)
 
 	var content string
 	switch action {
 	case ActionWrite:
 		if err = write(path, content); err != nil {
-			log.Fatalf("write: %v", err)
+			fmt.Fprintf(os.Stderr, "write: %v", err)
+			os.Exit(1)
 		}
 	default:
 		return
@@ -127,9 +140,9 @@ func parsePath(raw string) (string, error) {
 }
 
 func parseAction(s string) (Action, error) {
-	n, err := strconv.ParseUint(s, 8, 8)
+	n, err := strconv.ParseUint(s, 10, 8)
 	if err != nil {
-		return 0, fmt.Errorf("invalid action: %q: %v", s, err)
+		return 0, fmt.Errorf("invalid action: %q: %w", s, err)
 	}
 
 	a := Action(n)
@@ -139,4 +152,10 @@ func parseAction(s string) (Action, error) {
 	}
 
 	return a, nil
+}
+
+func usageError(err error) {
+	fmt.Fprintln(os.Stderr, err)
+	fmt.Fprintln(os.Stderr, brief)
+	os.Exit(2)
 }

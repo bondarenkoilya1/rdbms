@@ -4,7 +4,12 @@ import (
 	shared "beeDB"
 	"beeDB/cli"
 	"fmt"
+	"log/slog"
 	"os"
+	"time"
+
+	"github.com/lmittmann/tint"
+	slogctx "github.com/veqryn/slog-context"
 )
 
 // TODO: fill the file with header (magic bytes) on db creation
@@ -13,6 +18,7 @@ import (
 // 1. creation of file if arg did send invalid filename and pass to write()
 // 2. formatting content string and splitting by pseudo-strings
 func main() {
+	initLogger(false)
 	args := os.Args[1:]
 
 	if len(args) == 0 {
@@ -31,6 +37,23 @@ func main() {
 	default:
 		shared.UsageError(fmt.Errorf("%w: %q", shared.ErrUnknownCommand, args[0]))
 	}
+}
+
+func initLogger(production bool) {
+	var h slog.Handler
+
+	if production {
+		h = slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
+			Level: slog.LevelInfo,
+		})
+	} else {
+		h = tint.NewTextHandler(os.Stdout, &tint.Options{
+			Level:      slog.LevelDebug,
+			TimeFormat: time.Kitchen,
+		})
+	}
+
+	slog.SetDefault(slog.New(slogctx.NewHandler(h, nil)))
 }
 
 //func write(path, content string) error {

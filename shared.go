@@ -3,6 +3,7 @@ package shared
 import (
 	"errors"
 	"fmt"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"strings"
@@ -18,7 +19,7 @@ var (
 )
 
 func UsageError(err error) {
-	fmt.Fprintln(os.Stderr, err)
+	slog.Error("invalid usage", "error", err)
 	fmt.Fprintln(os.Stderr, Brief)
 	os.Exit(2)
 }

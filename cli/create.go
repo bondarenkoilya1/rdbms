@@ -3,6 +3,7 @@ package cli
 import (
 	shared "beeDB"
 	"fmt"
+	"log/slog"
 	"os"
 	"strings"
 )
@@ -17,22 +18,25 @@ func HandleCreate(args []string) {
 		shared.UsageError(err)
 	}
 
-	if err := createDB(path); err != nil {
-		fmt.Fprintf(os.Stderr, "failed to create db: %v\n", err)
-		os.Exit(1)
-	}
-
-	return
-}
-
-func createDB(path string) error {
 	if !strings.HasSuffix(path, ".db") {
 		path += ".db"
 	}
 
+	if err := createDB(path); err != nil {
+		slog.Error("failed to create database",
+			"path", path,
+			"error", err,
+		)
+		os.Exit(1)
+	}
+
+	slog.Info("database created", "path", path)
+}
+
+func createDB(path string) error {
 	file, err := os.OpenFile(
 		path,
-		os.O_CREATE|os.O_EXCL,
+		os.O_WRONLY|os.O_CREATE|os.O_EXCL,
 		0644,
 	)
 	if err != nil {

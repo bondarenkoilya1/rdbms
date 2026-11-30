@@ -45,7 +45,7 @@ DESCRIPTION
 OPTIONS
 	-h, --help	Display this help message.
 `
-const brief = `usage: rdbms <filepath> <action>`
+const brief = `rdbms <filepath> <action>`
 
 // main is responsible for:
 // 1. creation of file if arg did send invalid filename and pass to write()

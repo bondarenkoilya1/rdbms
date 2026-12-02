@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-func HandleCreate(args []string) {
+func HandleCreateDB(args []string) {
 	if len(args) != 1 {
 		shared.UsageError(shared.ErrInvalidArgumentCount)
 	}

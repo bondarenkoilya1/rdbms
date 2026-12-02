@@ -32,8 +32,25 @@ func main() {
 		}
 		fmt.Print(shared.Man)
 		return
-	case "create":
-		cli.HandleCreate(args[1:])
+	case "create-database":
+		cli.HandleCreateDB(args[1:])
+	case "create-relation":
+		if len(args) != 2 || args[1] == "" {
+			shared.UsageError(fmt.Errorf("usage: create-relation <path>"))
+			return
+		}
+		r := cli.Relation{
+			Name: "NewRel",
+			Cols: []cli.Column{
+				{Name: "Sus", DataType: cli.TypeBool},
+				{Name: "bu", DataType: cli.TypeInteger},
+				{Name: "text", DataType: cli.TypeText},
+			},
+		}
+		if err := cli.HandleCreateRelation(args[1], r); err != nil {
+			slog.Error("create relation failed", "err", err)
+			os.Exit(1)
+		}
 	default:
 		shared.UsageError(fmt.Errorf("%w: %q", shared.ErrUnknownCommand, args[0]))
 	}

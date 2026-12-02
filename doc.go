@@ -7,7 +7,7 @@ SYNOPSIS
 	rdbms create <filepath>
 
 COMMANDS
-	create <filepath>
+	create-database <filepath>
 		Create a new database file.
 		If specified without ".db" suffix, gains it
 

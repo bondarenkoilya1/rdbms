@@ -1,6 +1,8 @@
 package cli
 
 import (
+	shared "beeDB"
+	"encoding/binary"
 	"errors"
 	"fmt"
 	"os"
@@ -35,19 +37,38 @@ func HandleCreateRelation(path string, r Relation) error {
 		return fmt.Errorf("create relation template: %w", err)
 	}
 
-	file, err := os.OpenFile(path, os.O_RDWR|os.O_APPEND, 0)
+	file, err := os.OpenFile(path, os.O_RDWR, 0)
 	if err != nil {
 		return fmt.Errorf("open file %q: %w", path, err)
 	}
 	defer file.Close()
 
-	if n, err := file.WriteString(t); err != nil {
-		return fmt.Errorf("write relation to %q: wrote %d of %d bytes: %w",
-			path, n, len(t), err)
+	// read page count
+	buff := make([]byte, 4)
+
+	if _, err := file.ReadAt(buff, shared.HeaderPageCount); err != nil {
+		return fmt.Errorf("read page count: %w", err)
 	}
 
-	if err = ReadPage(file, 0); err != nil {
-		return err
+	pageCount := binary.LittleEndian.Uint32(buff)
+
+	// calculate required pages, allocate
+	required := (len(t) + shared.PageSize - 1) / shared.PageSize
+	data := make([]byte, required*shared.PageSize)
+	copy(data, t)
+
+	// calculate offset and write pages
+	offset := int64(shared.HeaderSize) +
+		int64(pageCount)*int64(shared.PageSize)
+
+	if _, err := file.WriteAt(data, offset); err != nil {
+		return fmt.Errorf("write relation: %w", err)
+	}
+
+	// update page count
+	binary.LittleEndian.PutUint32(buff, pageCount+uint32(required))
+	if _, err := file.WriteAt(buff, shared.HeaderPageCount); err != nil {
+		return fmt.Errorf("write page count: %w", err)
 	}
 
 	return nil

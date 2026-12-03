@@ -13,8 +13,17 @@ import (
 type PageID uint32
 
 const (
+	HeaderSize = 512
 	MaxPathLen = 4 * 1024 // 4 KiB
 	PageSize   = 4 * 1024
+)
+
+const (
+	HeaderMagicBytes = 0
+	HeaderPageSize   = 8
+	HeaderPageCount  = 12
+	HeaderSysCatPage = 16
+	HeaderReserved   = 20 // to 512]
 )
 
 var (

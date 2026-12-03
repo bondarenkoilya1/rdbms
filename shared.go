@@ -10,7 +10,12 @@ import (
 	"unicode"
 )
 
-const maxPathLen = 4096
+type PageID uint32
+
+const (
+	MaxPathLen = 4 * 1024 // 4 KiB
+	PageSize   = 4 * 1024
+)
 
 var (
 	ErrInvalidPath          = errors.New("invalid path")
@@ -29,8 +34,8 @@ func ParsePath(raw string) (string, error) {
 		return "", fmt.Errorf("%w: path is empty", ErrInvalidPath)
 	}
 
-	if len(raw) > maxPathLen {
-		return "", fmt.Errorf("%w: path is %d bytes, max is %d", ErrInvalidPath, len(raw), maxPathLen)
+	if len(raw) > MaxPathLen {
+		return "", fmt.Errorf("%w: path is %d bytes, max is %d", ErrInvalidPath, len(raw), MaxPathLen)
 	}
 
 	for _, r := range raw {
@@ -47,8 +52,8 @@ func ParsePath(raw string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("resolve absolute path of %q: %w", raw, err)
 	}
-	if len(abs) > maxPathLen {
-		return "", fmt.Errorf("%w: absolute path is %d bytes, max is %d", ErrInvalidPath, len(abs), maxPathLen)
+	if len(abs) > MaxPathLen {
+		return "", fmt.Errorf("%w: absolute path is %d bytes, max is %d", ErrInvalidPath, len(abs), MaxPathLen)
 	}
 
 	if info, err := os.Stat(abs); err == nil && info.IsDir() {

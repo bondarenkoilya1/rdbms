@@ -35,7 +35,7 @@ func HandleCreateRelation(path string, r Relation) error {
 		return fmt.Errorf("create relation template: %w", err)
 	}
 
-	file, err := os.OpenFile(path, os.O_WRONLY|os.O_APPEND, 0)
+	file, err := os.OpenFile(path, os.O_RDWR|os.O_APPEND, 0)
 	if err != nil {
 		return fmt.Errorf("open file %q: %w", path, err)
 	}
@@ -44,6 +44,10 @@ func HandleCreateRelation(path string, r Relation) error {
 	if n, err := file.WriteString(t); err != nil {
 		return fmt.Errorf("write relation to %q: wrote %d of %d bytes: %w",
 			path, n, len(t), err)
+	}
+
+	if err = ReadPage(file, 0); err != nil {
+		return err
 	}
 
 	return nil

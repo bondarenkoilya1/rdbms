@@ -56,3 +56,17 @@ func GetPageCount(f *os.File) (uint32, error) {
 
 	return binary.LittleEndian.Uint32(buffer), nil
 }
+
+func UpdatePageCount(f *os.File, new uint32) error {
+	if f == nil {
+		return ErrInvalidFile
+	}
+
+	buffer := make([]byte, 4)
+	binary.LittleEndian.PutUint32(buffer, new)
+	if _, err := f.WriteAt(buffer, 12); err != nil {
+		return fmt.Errorf("update page count: %w", err)
+	}
+
+	return nil
+}

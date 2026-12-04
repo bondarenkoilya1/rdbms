@@ -2,7 +2,7 @@ package cli
 
 import (
 	shared "beeDB"
-	"encoding/binary"
+	"beeDB/storage"
 	"fmt"
 	"log/slog"
 	"os"
@@ -43,23 +43,16 @@ func createDB(filepath string) error {
 	if err != nil {
 		return fmt.Errorf("create database: %w", err)
 	}
+	defer file.Close()
 
-	/*a
-	  [0:8]    Magic bytes
-	  [8:12]   Page size
-	  [12:16]  Page count
-	  [16:20]  System catalog root page
-	  [20:512] Reserved
-	*/
-	buffer := make([]byte, 512)
-	copy(buffer[0:8], "beeDB")
-	binary.LittleEndian.PutUint32(buffer[8:12], shared.PageSize)
-	binary.LittleEndian.PutUint32(buffer[12:16], 1)
-	binary.LittleEndian.PutUint32(buffer[16:20], 0)
-	file.Write(buffer)
+	if err = storage.WriteHeader(file); err != nil {
+		return fmt.Errorf("create database: %w", err)
+	}
 
 	systemCatalogue := make([]byte, 4096)
-	file.Write(systemCatalogue)
+	if _, err := file.WriteAt(systemCatalogue, shared.HeaderSize); err != nil {
+		return fmt.Errorf("create database: init system catalogue page: %w", err)
+	}
 
-	return file.Close()
+	return nil
 }

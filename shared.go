@@ -18,14 +18,6 @@ const (
 	PageSize   = 4 * 1024
 )
 
-const (
-	HeaderMagicBytes = 0
-	HeaderPageSize   = 8
-	HeaderPageCount  = 12
-	HeaderSysCatPage = 16
-	HeaderReserved   = 20 // to 512]
-)
-
 var (
 	ErrInvalidPath          = errors.New("invalid path")
 	ErrInvalidArgumentCount = errors.New("invalid argument count")

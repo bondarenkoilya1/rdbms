@@ -3,8 +3,13 @@ package storage
 import (
 	shared "beeDB"
 	"encoding/binary"
+	"errors"
 	"fmt"
 	"os"
+)
+
+var (
+	ErrInvalidFile = errors.New("invalid file")
 )
 
 /*
@@ -17,7 +22,7 @@ import (
 
 func WriteHeader(f *os.File) error {
 	if f == nil {
-		return fmt.Errorf("invalid file")
+		return ErrInvalidFile
 	}
 
 	appName := os.Getenv("APP_NAME")
@@ -35,4 +40,19 @@ func WriteHeader(f *os.File) error {
 	if err != nil {
 		return fmt.Errorf("write header: %w", err)
 	}
+
+	return nil
+}
+
+func GetPageCount(f *os.File) (uint32, error) {
+	if f == nil {
+		return 0, ErrInvalidFile
+	}
+
+	buffer := make([]byte, 4)
+	if _, err := f.ReadAt(buffer, 12); err != nil {
+		return 0, fmt.Errorf("read page count: %w", err)
+	}
+
+	return binary.LittleEndian.Uint32(buffer), nil
 }

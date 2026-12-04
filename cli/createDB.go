@@ -35,7 +35,7 @@ func HandleCreateDB(args []string) {
 }
 
 func createDB(filepath string) error {
-	file, err := os.OpenFile(
+	f, err := os.OpenFile(
 		filepath,
 		os.O_WRONLY|os.O_CREATE|os.O_EXCL,
 		0644,
@@ -43,14 +43,14 @@ func createDB(filepath string) error {
 	if err != nil {
 		return fmt.Errorf("create database: %w", err)
 	}
-	defer file.Close()
+	defer f.Close()
 
-	if err = storage.WriteHeader(file); err != nil {
+	if err = storage.WriteHeader(f); err != nil {
 		return fmt.Errorf("create database: %w", err)
 	}
 
 	systemCatalogue := make([]byte, 4096)
-	if _, err := file.WriteAt(systemCatalogue, shared.HeaderSize); err != nil {
+	if _, err := f.WriteAt(systemCatalogue, shared.HeaderSize); err != nil {
 		return fmt.Errorf("create database: init system catalogue page: %w", err)
 	}
 

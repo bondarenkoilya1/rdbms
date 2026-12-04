@@ -2,6 +2,7 @@ package cli
 
 import (
 	shared "beeDB"
+	"beeDB/storage"
 	"encoding/binary"
 	"errors"
 	"fmt"
@@ -43,14 +44,10 @@ func HandleCreateRelation(path string, r Relation) error {
 	}
 	defer file.Close()
 
-	// read page count
-	buff := make([]byte, 4)
-
-	if _, err := file.ReadAt(buff, shared.HeaderPageCount); err != nil {
-		return fmt.Errorf("read page count: %w", err)
+	pageCount, err := storage.GetPageCount(file)
+	if err != nil {
+		return fmt.Errorf("create relation: %w", err)
 	}
-
-	pageCount := binary.LittleEndian.Uint32(buff)
 
 	// calculate required pages, allocate
 	required := (len(t) + shared.PageSize - 1) / shared.PageSize
@@ -66,8 +63,9 @@ func HandleCreateRelation(path string, r Relation) error {
 	}
 
 	// update page count
-	binary.LittleEndian.PutUint32(buff, pageCount+uint32(required))
-	if _, err := file.WriteAt(buff, shared.HeaderPageCount); err != nil {
+	buffer := make([]byte, 4)
+	binary.LittleEndian.PutUint32(buffer, pageCount+uint32(required))
+	if _, err := file.WriteAt(buffer, 12); err != nil {
 		return fmt.Errorf("write page count: %w", err)
 	}
 

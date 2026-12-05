@@ -1,7 +1,6 @@
 package storage
 
 import (
-	shared "beeDB"
 	"fmt"
 	"os"
 )
@@ -13,18 +12,27 @@ func CreateDB(filepath string) error {
 		0644,
 	)
 	if err != nil {
-		return fmt.Errorf("create database: %w", err)
+		return err
 	}
-	defer f.Close()
+	success := false
+
+	defer func() {
+		f.Close()
+
+		if !success {
+			os.Remove(filepath)
+		}
+	}()
 
 	if err = WriteHeader(f); err != nil {
-		return fmt.Errorf("create database: %w", err)
+		return err
 	}
 
-	systemCatalogue := make([]byte, 4096)
-	if _, err := f.WriteAt(systemCatalogue, shared.HeaderSize); err != nil {
-		return fmt.Errorf("create database: init system catalogue page: %w", err)
+	catalogPage := make([]byte, 4096)
+	if err := WritePage(f, 0, catalogPage); err != nil {
+		return fmt.Errorf("initialize catalog: %w", err)
 	}
 
+	success = true
 	return nil
 }

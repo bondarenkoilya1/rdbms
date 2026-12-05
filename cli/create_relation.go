@@ -2,37 +2,14 @@ package cli
 
 import (
 	shared "beeDB"
+	"beeDB/relation"
 	"beeDB/storage"
-	"errors"
 	"fmt"
 	"os"
-	"strings"
 )
 
-type DataType uint8
-
-const (
-	TypeInteger DataType = iota
-	TypeText
-	TypeBool
-)
-
-type Column struct {
-	Name     string
-	DataType DataType
-}
-
-type Relation struct {
-	Name string
-	Cols []Column
-}
-
-var (
-	ErrInvalidArgumentCount = errors.New("invalid argument count")
-)
-
-func HandleCreateRelation(path string, r Relation) error {
-	t, err := createRelationTemplate(r)
+func HandleCreateRelation(path string, r relation.Relation) error {
+	encoded, err := relation.Encode(r)
 	if err != nil {
 		return fmt.Errorf("create relation template: %w", err)
 	}
@@ -43,15 +20,17 @@ func HandleCreateRelation(path string, r Relation) error {
 	}
 	defer file.Close()
 
+	_, _ = relation.Decode(file, []shared.PageID{1, 2, 3})
+
 	pageCount, err := storage.GetPageCount(file)
 	if err != nil {
 		return fmt.Errorf("create relation: %w", err)
 	}
 
 	// calculate required pages, allocates
-	required := (len(t) + shared.PageSize - 1) / shared.PageSize
+	required := (len(encoded) + shared.PageSize - 1) / shared.PageSize
 	data := make([]byte, required*shared.PageSize)
-	copy(data, t)
+	copy(data, encoded)
 
 	// calculate offset and write pages
 	offset := int64(shared.HeaderSize) +
@@ -64,19 +43,4 @@ func HandleCreateRelation(path string, r Relation) error {
 		return fmt.Errorf("create relation: %w", err)
 	}
 	return nil
-}
-
-func createRelationTemplate(r Relation) (string, error) {
-	var template strings.Builder
-	template.WriteString(fmt.Sprintf("[relation:%s;cells:", r.Name))
-
-	if len(r.Cols) == 0 {
-		return "", fmt.Errorf("create relation: %w", ErrInvalidArgumentCount)
-	}
-
-	for _, c := range r.Cols {
-		template.WriteString(fmt.Sprintf("{%s:%d}", c.Name, c.DataType))
-	}
-	template.WriteString("]\n")
-	return template.String(), nil
 }

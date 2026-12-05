@@ -25,10 +25,11 @@ func WriteHeader(f *os.File) error {
 		return ErrInvalidFile
 	}
 
-	appName := os.Getenv("APP_NAME")
-	if appName == "" {
-		return fmt.Errorf("APP_NAME variable is not specified inside .env file")
-	}
+	appName := "beeDB"
+	//appName := os.Getenv("APP_NAME")
+	//if appName == "" {
+	//	return fmt.Errorf("APP_NAME variable is not specified inside .env file")
+	//}
 
 	buffer := make([]byte, 512)
 	copy(buffer[0:8], appName)

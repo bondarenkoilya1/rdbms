@@ -22,6 +22,7 @@ var (
 	ErrInvalidPath          = errors.New("invalid path")
 	ErrInvalidArgumentCount = errors.New("invalid argument count")
 	ErrUnknownCommand       = errors.New("unknown command")
+	ErrInvalidFile          = errors.New("invalid file")
 )
 
 func UsageError(err error) {

@@ -3,6 +3,7 @@ package main
 import (
 	shared "beeDB"
 	"beeDB/cli"
+	"beeDB/relation"
 	"fmt"
 	"log/slog"
 	"os"
@@ -39,12 +40,12 @@ func main() {
 			shared.UsageError(fmt.Errorf("usage: create-relation <path>"))
 			return
 		}
-		r := cli.Relation{
-			Name: "NewRel",
-			Cols: []cli.Column{
-				{Name: "Sus", DataType: cli.TypeBool},
-				{Name: "bu", DataType: cli.TypeInteger},
-				{Name: "text", DataType: cli.TypeText},
+		r := relation.Relation{
+			Name: "fycj",
+			Cols: []relation.Column{
+				{Name: "Sus", DataType: relation.TypeBool},
+				{Name: "bu", DataType: relation.TypeInteger},
+				{Name: "text", DataType: relation.TypeText},
 			},
 		}
 		if err := cli.HandleCreateRelation(args[1], r); err != nil {

@@ -6,8 +6,11 @@ import (
 	"fmt"
 	"os"
 	"regexp"
+	"strconv"
 	"strings"
 )
+
+var relationRegExp = regexp.MustCompile(`^\[relation:([^;]+);cells:(.*?)]$`)
 
 func Encode(r Relation) ([]byte, error) {
 	if len(r.Cols) == 0 {
@@ -30,7 +33,66 @@ func Encode(r Relation) ([]byte, error) {
 	return []byte(builder.String()), nil
 }
 
-// Decode should return ready Relation datatype, not just string \ todo
+func ReadRelation(f *os.File, pages []shared.PageID) (Relation, error) {
+	s, err := readRelationsSignature(f, pages)
+	if err != nil {
+		return Relation{}, fmt.Errorf("decode: %w", err)
+	}
+
+	return decode(s)
+}
+
+func decode(s string) (Relation, error) {
+	matches := relationRegExp.FindStringSubmatch(s)
+	if len(matches) == 0 {
+		return Relation{}, fmt.Errorf("relation was not found")
+	}
+	if strings.ContainsAny(matches[1], "{}:;[]") {
+		return Relation{}, fmt.Errorf("invalid relation name: %q", matches[1])
+	}
+
+	cols := strings.SplitAfter(matches[2], "}")
+	if cols[len(cols)-1] == "" {
+		cols = cols[:len(cols)-1]
+	}
+	if len(cols) == 0 {
+		return Relation{}, fmt.Errorf("relation has no columns")
+	}
+	relation := Relation{
+		Name: matches[1],
+		Cols: make([]Column, 0, len(cols)),
+	}
+
+	for _, c := range cols {
+		mid := strings.LastIndex(c, ":")
+
+		if !strings.HasPrefix(c, "{") ||
+			!strings.HasSuffix(c, "}") ||
+			mid <= 1 ||
+			mid >= len(c)-2 {
+			return Relation{}, fmt.Errorf("invalid column: %q", c)
+		}
+
+		cName := c[1:mid]
+		if strings.ContainsAny(cName, "{}:;[]") {
+			return Relation{}, fmt.Errorf("invalid column name: %q", cName)
+		}
+		cDataType, err := strconv.Atoi(c[mid+1 : len(c)-1])
+		if err != nil {
+			return Relation{}, fmt.Errorf("convert data type to int: %w", err)
+		}
+		if cDataType < int(TypeInteger) || cDataType > int(TypeBool) {
+			return Relation{}, fmt.Errorf("invalid data type: %d", cDataType)
+		}
+
+		relation.Cols = append(relation.Cols, Column{
+			Name:     cName,
+			DataType: DataType(cDataType),
+		})
+	}
+
+	return relation, nil
+}
 
 func readRelationsSignature(f *os.File, pages []shared.PageID) (string, error) {
 	if f == nil {
@@ -41,7 +103,7 @@ func readRelationsSignature(f *os.File, pages []shared.PageID) (string, error) {
 		return "", fmt.Errorf("invalid pages data")
 	}
 
-	buffer := make([]byte, shared.PageSize*len(pages))
+	buffer := make([]byte, 0, shared.PageSize*len(pages))
 	for _, p := range pages {
 		content, err := storage.ReadPage(f, p)
 		if err != nil {

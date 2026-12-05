@@ -20,8 +20,6 @@ func HandleCreateRelation(path string, r relation.Relation) error {
 	}
 	defer file.Close()
 
-	_, _ = relation.Decode(file, []shared.PageID{1, 2, 3})
-
 	pageCount, err := storage.GetPageCount(file)
 	if err != nil {
 		return fmt.Errorf("create relation: %w", err)

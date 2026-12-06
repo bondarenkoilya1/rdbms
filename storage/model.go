@@ -1,6 +1,10 @@
 package storage
 
-import "errors"
+import (
+	shared "beeDB"
+	"errors"
+	"math"
+)
 
 var (
 	ErrInvalidFile = errors.New("invalid file")
@@ -8,7 +12,10 @@ var (
 
 type PageType = uint32
 
-const PageHeaderSize = 4
+const (
+	PageHeaderSize                  = 8
+	InvalidPageNumber shared.PageID = math.MaxUint32
+)
 const (
 	PageData = iota
 	PageCatalog

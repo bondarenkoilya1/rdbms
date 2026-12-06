@@ -9,6 +9,9 @@ import (
 	"regexp"
 )
 
+//func CreateCatalogPage(f *os.File, data []byte) error {
+//}
+
 // ReadRelations receives the relations from system catalog file.
 // ReadRelations would probably error If it gets any other files except catalog ones,
 // because encoding syntax is different

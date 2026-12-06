@@ -40,5 +40,6 @@ func HandleCreateRelation(path string, r relation.Relation) error {
 	if err := storage.UpdatePageCount(file, pageCount+uint32(required)); err != nil {
 		return fmt.Errorf("create relation: %w", err)
 	}
+
 	return nil
 }

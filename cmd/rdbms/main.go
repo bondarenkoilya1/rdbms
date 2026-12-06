@@ -13,7 +13,15 @@ import (
 	slogctx "github.com/veqryn/slog-context"
 )
 
-// TODO: fill the file with header (magic bytes) on db creation
+/*
+Plan:
+	1. We do not pass pageNumbers to catalog.ReadRelations() function
+	2. Instead we will assign header to each page
+	3. In system catalogue page we will mark that its cat
+	4. In sysCat page header we specify nextPage creating linked list of sysCat pages
+*/
+
+// todo: create shared type for our file like { Database *os.File }
 
 // main is responsible for:
 // 1. creation of file if arg did send invalid filename and pass to write()

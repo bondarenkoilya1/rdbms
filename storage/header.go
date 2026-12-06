@@ -3,13 +3,8 @@ package storage
 import (
 	shared "beeDB"
 	"encoding/binary"
-	"errors"
 	"fmt"
 	"os"
-)
-
-var (
-	ErrInvalidFile = errors.New("invalid file")
 )
 
 /*

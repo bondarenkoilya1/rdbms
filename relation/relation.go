@@ -1,7 +1,5 @@
 package relation
 
-import "errors"
-
 type DataType uint8
 
 const (
@@ -19,7 +17,3 @@ type Relation struct {
 	Name string
 	Cols []Column
 }
-
-var (
-	ErrRelationNotFound = errors.New("relation not found")
-)

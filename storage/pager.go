@@ -2,6 +2,7 @@ package storage
 
 import (
 	shared "beeDB"
+	"encoding/binary"
 	"fmt"
 	"os"
 )
@@ -20,14 +21,35 @@ func ReadPage(f *os.File, id shared.PageID) ([]byte, error) {
 	return buffer, nil
 }
 
-func WritePage(f *os.File, id shared.PageID, data []byte) error {
-	if len(data) != shared.PageSize {
-		return fmt.Errorf("write page %d: invalid page size %d", id, shared.PageSize)
+func WritePage(f *os.File, id shared.PageID, pageType PageType, data []byte) error {
+	if f == nil {
+		return ErrInvalidFile
 	}
 
-	if _, err := f.WriteAt(data, PageOffset(id)); err != nil {
+	if len(data) != shared.PageSize-PageHeaderSize {
+		return fmt.Errorf("write page %d: invalid payload size %d", id, shared.PageSize)
+	}
+
+	buffer := make([]byte, shared.PageSize)
+	header := encodePageHeader(pageType)
+
+	copy(buffer, header)
+	copy(buffer[PageHeaderSize:], data)
+
+	if _, err := f.WriteAt(buffer, PageOffset(id)); err != nil {
 		return fmt.Errorf("write page %d: %w", id, err)
 	}
 
 	return nil
+}
+
+/*
+[0:4] - Page type
+*/
+
+func encodePageHeader(pageType PageType) []byte {
+	buffer := make([]byte, PageHeaderSize)
+	binary.LittleEndian.PutUint32(buffer, pageType)
+
+	return buffer
 }

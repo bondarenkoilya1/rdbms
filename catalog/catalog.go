@@ -43,14 +43,14 @@ func readSignatures(f *os.File, pages []shared.PageID) ([]string, error) {
 		return nil, nil
 	}
 
-	buffer := make([]byte, 0, shared.PageSize*len(pages))
-	for _, p := range pages {
-		content, err := storage.ReadPage(f, p)
-		if err != nil {
+	buffer := make([]byte, shared.PageSize*len(pages))
+	for i, p := range pages {
+		start := i * shared.PageSize
+		end := start + shared.PageSize
+
+		if err := storage.ReadPage(f, p, buffer[start:end]); err != nil {
 			return nil, fmt.Errorf("read page %d: %w", p, err)
 		}
-
-		buffer = append(buffer, content...)
 	}
 
 	r := regexp.MustCompile(`\[relation:.+?;cells:.+?]`)

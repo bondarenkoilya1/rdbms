@@ -10,15 +10,13 @@ func PageOffset(id shared.PageID) int64 {
 	return shared.HeaderSize + shared.PageSize*int64(id)
 }
 
-// todo: refactor ReadPage to get the buffer at params and write there
-func ReadPage(f *os.File, id shared.PageID) ([]byte, error) {
-	buffer := make([]byte, shared.PageSize)
-
-	if _, err := f.ReadAt(buffer, PageOffset(id)); err != nil {
-		return nil, fmt.Errorf("read page %d: %w", id, err)
+func ReadPage(f *os.File, id shared.PageID, b []byte) error {
+	if len(b) != shared.PageSize {
+		return fmt.Errorf("invalid page buffer size: %d", len(b))
 	}
 
-	return buffer, nil
+	_, err := f.ReadAt(b, PageOffset(id))
+	return err
 }
 
 func ReadPageHeader(f *os.File, id shared.PageID, b []byte) error {

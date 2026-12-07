@@ -42,12 +42,12 @@ func getPageType(f *os.File, page shared.PageID) (PageType, error) {
 		return 0, ErrInvalidFile
 	}
 
-	buffer, err := ReadPage(f, page)
-	if err != nil {
+	buffer := make([]byte, PageHeaderSize)
+	if err := ReadPageHeader(f, page, buffer); err != nil {
 		return 0, fmt.Errorf("get page type: %w", err)
 	}
 
-	header, err := decodePageHeader(buffer[:PageHeaderSize])
+	header, err := decodePageHeader(buffer)
 	if err != nil {
 		return 0, fmt.Errorf("get page type: %w", err)
 	}
@@ -55,10 +55,6 @@ func getPageType(f *os.File, page shared.PageID) (PageType, error) {
 	return header.Type, nil
 }
 
-// todo: refactor ReadPage to get the buffer at params and write there
-
-// we don't read each page fully, create func with ReadAt and for 4 bytes
-// add var to mark offset of page header els
 func SetNextPage(f *os.File, page shared.PageID, newNext shared.PageID) error {
 	if f == nil {
 		return ErrInvalidFile

@@ -12,11 +12,7 @@ import (
 
 type PageID uint32
 
-const (
-	HeaderSize = 512
-	MaxPathLen = 4 * 1024 // 4 KiB
-	PageSize   = 4 * 1024
-)
+const MaxPathLen = 4 * 1024 // 4 KiB
 
 var (
 	ErrInvalidPath          = errors.New("invalid path")

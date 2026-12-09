@@ -1,7 +1,6 @@
 package cli
 
 import (
-	shared "beeDB"
 	"beeDB/relation"
 	"beeDB/storage"
 	"fmt"
@@ -26,13 +25,13 @@ func HandleCreateRelation(path string, r relation.Relation) error {
 	}
 
 	// calculate required pages, allocates
-	required := (len(encoded) + shared.PageSize - 1) / shared.PageSize
-	data := make([]byte, required*shared.PageSize)
+	required := (len(encoded) + storage.PageSize - 1) / storage.PageSize
+	data := make([]byte, required*storage.PageSize)
 	copy(data, encoded)
 
 	// calculate offset and write pages
-	offset := int64(shared.HeaderSize) +
-		int64(pageCount)*int64(shared.PageSize)
+	offset := int64(storage.HeaderSize) +
+		int64(pageCount)*int64(storage.PageSize)
 	if _, err := file.WriteAt(data, offset); err != nil {
 		return fmt.Errorf("write relation: %w", err)
 	}

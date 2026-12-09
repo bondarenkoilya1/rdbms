@@ -7,11 +7,11 @@ import (
 )
 
 func PageOffset(id shared.PageID) int64 {
-	return shared.HeaderSize + shared.PageSize*int64(id)
+	return HeaderSize + PageSize*int64(id)
 }
 
 func ReadPage(f *os.File, id shared.PageID, b []byte) error {
-	if len(b) != shared.PageSize {
+	if len(b) != PageSize {
 		return fmt.Errorf("invalid page buffer size: %d", len(b))
 	}
 
@@ -41,11 +41,11 @@ func WritePage(f *os.File, id shared.PageID, header PageHeader, data []byte) err
 		return ErrInvalidFile
 	}
 
-	if len(data) != shared.PageSize-PageHeaderSize {
-		return fmt.Errorf("write page %d: invalid payload size %d", id, shared.PageSize)
+	if len(data) != PageSize-PageHeaderSize {
+		return fmt.Errorf("write page %d: invalid payload size %d", id, PageSize)
 	}
 
-	buffer := make([]byte, shared.PageSize)
+	buffer := make([]byte, PageSize)
 
 	copy(buffer, encodePageHeader(header))
 	copy(buffer[PageHeaderSize:], data)

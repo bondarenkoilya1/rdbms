@@ -43,10 +43,10 @@ func readSignatures(f *os.File, pages []shared.PageID) ([]string, error) {
 		return nil, nil
 	}
 
-	buffer := make([]byte, shared.PageSize*len(pages))
+	buffer := make([]byte, storage.PageSize*len(pages))
 	for i, p := range pages {
-		start := i * shared.PageSize
-		end := start + shared.PageSize
+		start := i * storage.PageSize
+		end := start + storage.PageSize
 
 		if err := storage.ReadPage(f, p, buffer[start:end]); err != nil {
 			return nil, fmt.Errorf("read page %d: %w", p, err)

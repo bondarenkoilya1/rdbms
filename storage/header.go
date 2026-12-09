@@ -1,7 +1,6 @@
 package storage
 
 import (
-	shared "beeDB"
 	"encoding/binary"
 	"fmt"
 	"os"
@@ -26,9 +25,9 @@ func WriteHeader(f *os.File) error {
 	//	return fmt.Errorf("APP_NAME variable is not specified inside .env file")
 	//}
 
-	buffer := make([]byte, 512)
+	buffer := make([]byte, HeaderSize)
 	copy(buffer[0:8], appName)
-	binary.LittleEndian.PutUint32(buffer[8:12], shared.PageSize)
+	binary.LittleEndian.PutUint32(buffer[8:12], PageSize)
 	binary.LittleEndian.PutUint32(buffer[12:16], 1)
 	binary.LittleEndian.PutUint32(buffer[16:20], 0)
 

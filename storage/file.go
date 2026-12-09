@@ -1,7 +1,6 @@
 package storage
 
 import (
-	shared "beeDB"
 	"fmt"
 	"os"
 )
@@ -29,7 +28,7 @@ func CreateDB(filepath string) error {
 		return err
 	}
 
-	catalogPage := make([]byte, shared.PageSize-PageHeaderSize)
+	catalogPage := make([]byte, PageSize-PageHeaderSize)
 	if err := WritePage(
 		f, 0,
 		PageHeader{Type: PageCatalog, NextPage: InvalidPageNumber},

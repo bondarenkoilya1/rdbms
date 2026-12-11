@@ -25,7 +25,8 @@ So we don't need to pass page numbers manually
 // 1. creation of file if arg did send invalid filename and pass to write()
 // 2. formatting content string and splitting by pseudo-strings'
 func main() {
-	initLogger(false)
+	cfg := initConfig()
+	initLogger(cfg.IsProduction)
 	args := os.Args[1:]
 
 	if len(args) == 0 {
@@ -78,4 +79,16 @@ func initLogger(production bool) {
 	}
 
 	slog.SetDefault(slog.New(slogctx.NewHandler(h, nil)))
+}
+
+type Config struct {
+	IsProduction bool
+	AppName      string
+}
+
+func initConfig() Config {
+	return Config{
+		IsProduction: os.Getenv("PRODUCTION") == "true",
+		AppName:      os.Getenv("APP_NAME"),
+	}
 }

@@ -23,7 +23,7 @@ So we don't need to pass page numbers manually
 
 // main is responsible for:
 // 1. creation of file if arg did send invalid filename and pass to write()
-// 2. formatting content string and splitting by pseudo-strings
+// 2. formatting content string and splitting by pseudo-strings'
 func main() {
 	initLogger(false)
 	args := os.Args[1:]
@@ -79,25 +79,3 @@ func initLogger(production bool) {
 
 	slog.SetDefault(slog.New(slogctx.NewHandler(h, nil)))
 }
-
-//func write(path, content string) error {
-//	file, err := os.OpenFile(
-//		path,
-//		os.O_WRONLY|os.O_CREATE|os.O_APPEND,
-//		0644)
-//	if err != nil {
-//		return fmt.Errorf("open file: %w", err)
-//	}
-//	defer file.Close()
-//
-//	n, err := file.WriteString(content)
-//	if err != nil {
-//		return fmt.Errorf("write to file: %w", err)
-//	}
-//
-//	if n != len(content) {
-//		return io.ErrShortWrite
-//	}
-//
-//	return nil
-//}

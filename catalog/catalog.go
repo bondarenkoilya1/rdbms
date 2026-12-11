@@ -9,8 +9,42 @@ import (
 	"regexp"
 )
 
-//func CreateCatalogPage(f *os.File, data []byte) error {
-//}
+// AddCatalogPage automatically installs the nextPage to InvalidPageNumber
+// because we suggest that you almost always may not know its value
+func AddCatalogPage(f *os.File, page shared.PageID, b []byte) error {
+	const root shared.PageID = 0
+	const payloadSize = storage.PageSize - storage.PageHeaderSize
+	if b == nil {
+		b = make([]byte, payloadSize)
+	} else if len(b) != payloadSize {
+		return fmt.Errorf("invalid catalog page buffer size: got %d, want %d", len(b), payloadSize)
+	}
+
+	var last shared.PageID
+	if page != root {
+		var err error
+		last, err = storage.FindLastPageInChain(f, root)
+		if err != nil {
+			return fmt.Errorf("find catalog tail: %w", err)
+		}
+	}
+
+	header := storage.PageHeader{
+		Type:     storage.PageCatalog,
+		NextPage: storage.InvalidPageNumber,
+	}
+	if err := storage.WritePage(f, page, header, b); err != nil {
+		return fmt.Errorf("write catalog page %d: %w", page, err)
+	}
+
+	if page != root {
+		if err := storage.SetNextPage(f, last, page); err != nil {
+			return fmt.Errorf("link catalog page %d to %d: %w", last, page, err)
+		}
+	}
+
+	return nil
+}
 
 // ReadRelations receives the relations from system catalog file.
 // ReadRelations would probably error If it gets any other files except catalog ones,

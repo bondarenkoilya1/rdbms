@@ -46,10 +46,10 @@ func AddCatalogPage(f *os.File, page shared.PageID, b []byte) error {
 	return nil
 }
 
-// ReadRelations receives the relations from system catalog file.
-// ReadRelations would probably error If it gets any other files except catalog ones,
+// ListRelations receives the relations from system catalog file.
+// ListRelations would probably error If it gets any other files except catalog ones,
 // because encoding syntax is different
-func ReadRelations(f *os.File, pages []shared.PageID) ([]relation.Relation, error) {
+func ListRelations(f *os.File, pages []shared.PageID) ([]relation.Relation, error) {
 	signatures, err := readSignatures(f, pages)
 	if err != nil {
 		return nil, fmt.Errorf("read signatures: %w", err)

@@ -39,7 +39,7 @@ func decodePageHeader(header []byte) (PageHeader, error) {
 
 func getPageType(f *os.File, page shared.PageID) (PageType, error) {
 	if f == nil {
-		return 0, ErrInvalidFile
+		return 0, shared.ErrInvalidFile
 	}
 
 	buffer := make([]byte, PageHeaderSize)
@@ -57,7 +57,7 @@ func getPageType(f *os.File, page shared.PageID) (PageType, error) {
 
 func SetNextPage(f *os.File, page shared.PageID, newNext shared.PageID) error {
 	if f == nil {
-		return ErrInvalidFile
+		return shared.ErrInvalidFile
 	}
 
 	if page == newNext {

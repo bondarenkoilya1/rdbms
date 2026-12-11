@@ -1,6 +1,7 @@
 package storage
 
 import (
+	shared "beeDB"
 	"encoding/binary"
 	"fmt"
 	"os"
@@ -16,7 +17,7 @@ import (
 
 func WriteHeader(f *os.File) error {
 	if f == nil {
-		return ErrInvalidFile
+		return shared.ErrInvalidFile
 	}
 
 	appName := "beeDB"
@@ -41,7 +42,7 @@ func WriteHeader(f *os.File) error {
 
 func GetPageCount(f *os.File) (uint32, error) {
 	if f == nil {
-		return 0, ErrInvalidFile
+		return 0, shared.ErrInvalidFile
 	}
 
 	buffer := make([]byte, 4)
@@ -54,7 +55,7 @@ func GetPageCount(f *os.File) (uint32, error) {
 
 func UpdatePageCount(f *os.File, new uint32) error {
 	if f == nil {
-		return ErrInvalidFile
+		return shared.ErrInvalidFile
 	}
 
 	buffer := make([]byte, 4)

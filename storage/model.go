@@ -2,12 +2,7 @@ package storage
 
 import (
 	shared "beeDB"
-	"errors"
 	"math"
-)
-
-var (
-	ErrInvalidFile = errors.New("invalid file")
 )
 
 type PageType = uint32

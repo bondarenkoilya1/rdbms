@@ -21,7 +21,7 @@ func ReadPage(f *os.File, id shared.PageID, b []byte) error {
 
 func ReadPageHeader(f *os.File, id shared.PageID, b []byte) error {
 	if f == nil {
-		return ErrInvalidFile
+		return shared.ErrInvalidFile
 	}
 
 	if len(b) != PageHeaderSize {
@@ -38,7 +38,7 @@ func ReadPageHeader(f *os.File, id shared.PageID, b []byte) error {
 // WritePage accepts data maximum of PageSize-PageHeaderSize bytes
 func WritePage(f *os.File, id shared.PageID, header PageHeader, data []byte) error {
 	if f == nil {
-		return ErrInvalidFile
+		return shared.ErrInvalidFile
 	}
 
 	if len(data) != PageSize-PageHeaderSize {

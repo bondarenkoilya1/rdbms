@@ -1,6 +1,7 @@
-package storage
+package db
 
 import (
+	"beeDB/storage"
 	"fmt"
 	"os"
 )
@@ -24,14 +25,14 @@ func CreateDB(filepath string) error {
 		}
 	}()
 
-	if err = WriteHeader(f); err != nil {
+	if err = storage.WriteHeader(f); err != nil {
 		return err
 	}
 
-	catalogPage := make([]byte, PageSize-PageHeaderSize)
-	if err := WritePage(
+	catalogPage := make([]byte, storage.PageSize-storage.PageHeaderSize)
+	if err := storage.WritePage(
 		f, 0,
-		PageHeader{Type: PageCatalog, NextPage: InvalidPageNumber},
+		storage.PageHeader{Type: storage.PageCatalog, NextPage: storage.InvalidPageNumber},
 		catalogPage,
 	); err != nil {
 		return fmt.Errorf("initialize catalog: %w", err)

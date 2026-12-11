@@ -2,7 +2,7 @@ package cli
 
 import (
 	shared "beeDB"
-	"beeDB/storage"
+	"beeDB/internal/db"
 	"log/slog"
 	"os"
 	"strings"
@@ -22,7 +22,7 @@ func HandleCreateDB(args []string) {
 		filepath += ".db"
 	}
 
-	if err := storage.CreateDB(filepath); err != nil {
+	if err := db.CreateDB(filepath); err != nil {
 		slog.Error("failed to create database",
 			"path", filepath,
 			"error", err,

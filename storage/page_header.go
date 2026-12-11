@@ -18,41 +18,20 @@ type PageHeader struct {
 	NextPage shared.PageID
 }
 
-func encodePageHeader(header PageHeader) []byte {
-	buffer := make([]byte, PageHeaderSize)
-	binary.LittleEndian.PutUint32(buffer[0:4], header.Type)
-	binary.LittleEndian.PutUint32(buffer[4:8], uint32(header.NextPage))
-
-	return buffer
-}
-
-func decodePageHeader(header []byte) (PageHeader, error) {
-	if len(header) != PageHeaderSize {
-		return PageHeader{}, fmt.Errorf("invalid page header size")
-	}
-
-	return PageHeader{
-		Type:     PageType(binary.LittleEndian.Uint32(header[0:4])),
-		NextPage: shared.PageID(binary.LittleEndian.Uint32(header[4:8])),
-	}, nil
-}
-
-func getPageType(f *os.File, page shared.PageID) (PageType, error) {
+func ReadPageHeader(f *os.File, id shared.PageID, b []byte) error {
 	if f == nil {
-		return 0, shared.ErrInvalidFile
+		return shared.ErrInvalidFile
 	}
 
-	buffer := make([]byte, PageHeaderSize)
-	if err := ReadPageHeader(f, page, buffer); err != nil {
-		return 0, fmt.Errorf("get page type: %w", err)
+	if len(b) != PageHeaderSize {
+		return fmt.Errorf("wrong buffer size")
 	}
 
-	header, err := decodePageHeader(buffer)
-	if err != nil {
-		return 0, fmt.Errorf("get page type: %w", err)
+	if _, err := f.ReadAt(b, PageOffset(id)); err != nil {
+		return fmt.Errorf("read page header %d: %w", id, err)
 	}
 
-	return header.Type, nil
+	return nil
 }
 
 func SetNextPage(f *os.File, page shared.PageID, newNext shared.PageID) error {
@@ -88,4 +67,58 @@ func SetNextPage(f *os.File, page shared.PageID, newNext shared.PageID) error {
 	}
 
 	return nil
+}
+
+func FindLastPageInChain(f *os.File, page shared.PageID) (shared.PageID, error) {
+	var buffer [PageHeaderSize]byte
+
+	for {
+		if err := ReadPageHeader(f, page, buffer[:]); err != nil {
+			return 0, fmt.Errorf("find last page in chain: %w", err)
+		}
+
+		next := shared.PageID(binary.LittleEndian.Uint32(buffer[4:8]))
+		if next == InvalidPageNumber {
+			return page, nil
+		}
+
+		page = next
+	}
+}
+
+func encodePageHeader(header PageHeader) []byte {
+	buffer := make([]byte, PageHeaderSize)
+	binary.LittleEndian.PutUint32(buffer[0:4], header.Type)
+	binary.LittleEndian.PutUint32(buffer[4:8], uint32(header.NextPage))
+
+	return buffer
+}
+
+func decodePageHeader(header []byte) (PageHeader, error) {
+	if len(header) != PageHeaderSize {
+		return PageHeader{}, fmt.Errorf("invalid page header size")
+	}
+
+	return PageHeader{
+		Type:     PageType(binary.LittleEndian.Uint32(header[0:4])),
+		NextPage: shared.PageID(binary.LittleEndian.Uint32(header[4:8])),
+	}, nil
+}
+
+func getPageType(f *os.File, page shared.PageID) (PageType, error) {
+	if f == nil {
+		return 0, shared.ErrInvalidFile
+	}
+
+	buffer := make([]byte, PageHeaderSize)
+	if err := ReadPageHeader(f, page, buffer); err != nil {
+		return 0, fmt.Errorf("get page type: %w", err)
+	}
+
+	header, err := decodePageHeader(buffer)
+	if err != nil {
+		return 0, fmt.Errorf("get page type: %w", err)
+	}
+
+	return header.Type, nil
 }

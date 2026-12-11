@@ -19,22 +19,6 @@ func ReadPage(f *os.File, id shared.PageID, b []byte) error {
 	return err
 }
 
-func ReadPageHeader(f *os.File, id shared.PageID, b []byte) error {
-	if f == nil {
-		return shared.ErrInvalidFile
-	}
-
-	if len(b) != PageHeaderSize {
-		return fmt.Errorf("wrong buffer size")
-	}
-
-	if _, err := f.ReadAt(b, PageOffset(id)); err != nil {
-		return fmt.Errorf("read page header %d: %w", id, err)
-	}
-
-	return nil
-}
-
 // WritePage accepts data maximum of PageSize-PageHeaderSize bytes
 func WritePage(f *os.File, id shared.PageID, header PageHeader, data []byte) error {
 	if f == nil {
